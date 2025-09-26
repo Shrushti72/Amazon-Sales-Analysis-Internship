@@ -1,0 +1,59 @@
+Amazon Sale Report 
+
+M code- 
+
+let
+    Source = Csv.Document(File.Contents("C:/Users/YUVA/Downloads/Amazon Sale Report.csv"), [Delimiter=",", Columns=21, Encoding=1252, QuoteStyle=QuoteStyle.None]),
+    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+    RemovedCols = Table.RemoveColumns(Promoted, {"index", "New", "PendingS"}),
+
+    // Trim text columns
+    Trimmed = Table.TransformColumns(RemovedCols,
+    {
+        {"Order ID", Text.Trim},
+        {"Status", Text.Trim},
+        {"Fulfilment", Text.Trim},
+        {"Sales Channel", Text.Trim},
+        {"ship-service-level", Text.Trim},
+        {"Category", Text.Trim},
+        {"Size", Text.Trim},
+        {"Courier Status", Text.Trim},
+        {"ship-city", Text.Trim},
+        {"ship-state", Text.Trim},
+        {"ship-country", Text.Trim},
+        {"fulfilled-by", each if _ <> null then Text.Trim(_) else null}
+    }),
+
+    // Set types but keep Date as text first
+    ChangedTypes = Table.TransformColumnTypes(Trimmed,
+    {
+        {"Date", type text},
+        {"Qty", Int64.Type},
+        {"Amount", type number},
+        {"ship-postal-code", type text},
+        {"B2B", type text}
+    }),
+
+    // Convert Date using US locale (MM-DD-YY format)
+    ChangeDateFormat = Table.TransformColumns(ChangedTypes,
+        {{"Date", each if _ <> null then Date.FromText(_, "en-US") else null, type date}}),
+
+    // Remove rows with no valid Date (optional)
+    FilteredDate = Table.SelectRows(ChangeDateFormat, each [Date] <> null),
+
+    // Add month/year columns
+    AddMonthYear = Table.AddColumn(FilteredDate, "MonthYear", each Date.ToText([Date], "yyyy-MM"), type text),
+    AddMonthName = Table.AddColumn(AddMonthYear, "MonthName", each Date.ToText([Date], "MMM yyyy"), type text),
+
+    // Normalize Status into categories
+    AddStatusCategory = Table.AddColumn(AddMonthName, "OrderStatusCategory",
+        each if [Status] <> null and (
+                Text.Contains(Text.Lower([Status]), "cancel") or
+                Text.Contains(Text.Lower([Status]), "return") or
+                Text.Contains(Text.Lower([Status]), "refund")
+            ) then "Cancelled/Returned"
+        else if [Status] <> null and Text.Contains(Text.Lower([Status]), "deliver") then "Delivered"
+        else "Other"
+    )
+in
+    AddStatusCategory

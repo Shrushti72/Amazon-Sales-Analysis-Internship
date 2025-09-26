@@ -1,0 +1,49 @@
+1. Average Order Value = DIVIDE([Total Sales], [Total Orders], 0)
+
+2. Delivered Orders = 
+CALCULATE(
+    DISTINCTCOUNT('Amazon Sale Report'[Order ID]),
+    'Amazon Sale Report'[OrderStatusCategory] = "Delivered"
+)
+
+3. MoM Sales Growth = DIVIDE([Total Sales] - [MoM Sales Prior], [MoM Sales Prior], 0)
+
+4. MoM Sales Prior = CALCULATE([Total Sales], DATEADD('Date'[Date], -1, MONTH))
+
+5. Order Count = DISTINCTCOUNT('Amazon Sale Report'[Order ID])
+
+6. Return Count = 
+CALCULATE(
+    DISTINCTCOUNT('Amazon Sale Report'[Order ID]),
+    'Amazon Sale Report'[OrderStatusCategory] = "Cancelled/Returned"
+)
+
+7. Return Rate = DIVIDE([Return Count], [Total Orders], 0)
+
+8. Return Rate by Fulfilment = DIVIDE(
+  CALCULATE(DISTINCTCOUNT('Amazon Sale Report'[Order ID]), 'Amazon Sale Report'[OrderStatusCategory] = "Cancelled/Returned"),
+  CALCULATE(DISTINCTCOUNT('Amazon Sale Report'[Order ID])),
+  0
+)
+
+9. Sales Last 12 Months = 
+CALCULATE(
+    [Total Sales],
+    DATESINPERIOD('Date'[Date], LASTDATE('Date'[Date]), -12, MONTH)
+)
+
+10. Total Orders = DISTINCTCOUNT('Amazon Sale Report'[Order ID])
+
+11. Total Quantity = SUM('Amazon Sale Report'[Qty])
+
+12. Total Sales = SUM('Amazon Sale Report'[Amount])
+
+13. Date = 
+ADDCOLUMNS(
+  CALENDAR( DATE(2022,1,1), DATE(2023,12,31) ),   // adjust range if needed — or use MIN/MAX from your table
+  "Year", YEAR([Date]),
+  "Quarter", "Q" & INT((MONTH([Date])-1)/3)+1,
+  "MonthNo", MONTH([Date]),
+  "Month", FORMAT([Date],"MMM"),
+  "MonthYear", FORMAT([Date],"MMM yyyy")
+)
